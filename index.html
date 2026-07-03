@@ -367,6 +367,25 @@
     color: rgba(139,144,165,0.7); font-size: 12px; letter-spacing: .12em; }
   footer .heart { color: var(--accent); }
 
+  /* ---------- MUSIC BUTTON ---------- */
+  .music-btn { position: fixed; bottom: 18px; right: 18px; z-index: 80;
+    width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.62); backdrop-filter: blur(8px); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,.12); transition: transform .15s, box-shadow .15s, border-color .15s; }
+  .music-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(241,233,107,.45); border-color: var(--gold); }
+  .music-btn .play-ico { width: 0; height: 0; margin-left: 3px;
+    border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 13px solid var(--accent); }
+  .music-btn .eq { display: none; gap: 3px; align-items: flex-end; height: 17px; }
+  .music-btn.playing .eq { display: flex; }
+  .music-btn.playing .play-ico { display: none; }
+  .music-btn .eq i { width: 3px; background: var(--accent); border-radius: 2px; transform-origin: bottom;
+    animation: eq .9s ease-in-out infinite; }
+  .music-btn .eq i:nth-child(1) { height: 8px; animation-delay: 0s; }
+  .music-btn .eq i:nth-child(2) { height: 17px; animation-delay: .22s; }
+  .music-btn .eq i:nth-child(3) { height: 11px; animation-delay: .44s; }
+  @keyframes eq { 0%,100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+
   /* ---------- PASSWORD GATE ---------- */
   #gate { position: fixed; inset: 0; z-index: 200; background: var(--bg);
     display: none; align-items: center; justify-content: center; flex-direction: column; padding: 24px; text-align: center; }
@@ -554,6 +573,13 @@
     <p>Made with <span class="heart">✦</span> for <span id="footNames">Han &amp; Leia</span></p>
     <p style="margin-top:8px; opacity:.7;">In a galaxy far, far away…</p>
   </footer>
+
+  <!-- background music (add your MP3 to the audio/ folder) -->
+  <audio id="bgMusic" src="audio/just-the-girl.mp3" loop preload="metadata"></audio>
+  <button id="musicBtn" class="music-btn" type="button" aria-label="Play music" title="Just the Girl — The Click Five">
+    <span class="eq"><i></i><i></i><i></i></span>
+    <span class="play-ico"></span>
+  </button>
 
   <div id="lightbox"><img src="" alt="" id="lightboxImg" /></div>
 
@@ -915,6 +941,23 @@ const io = new IntersectionObserver(entries => {
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 // ===== RSVP form is disabled for now (showing "Coming soon") =====
+
+// ===== background music button (play / pause) =====
+(function music(){
+  const audio = document.getElementById('bgMusic');
+  const btn = document.getElementById('musicBtn');
+  if (!audio || !btn) return;
+  audio.volume = 0.55;
+  btn.style.display = 'none';                                   // shown only once the audio file is present
+  audio.addEventListener('loadedmetadata', () => { btn.style.display = 'flex'; });
+  audio.addEventListener('error', () => { btn.style.display = 'none'; });
+  audio.addEventListener('play',  () => btn.classList.add('playing'));
+  audio.addEventListener('pause', () => btn.classList.remove('playing'));
+  btn.addEventListener('click', () => {
+    if (audio.paused) audio.play().catch(()=>{});
+    else audio.pause();
+  });
+})();
 
 // ===== PASSWORD GATE =====
 (function gate(){
