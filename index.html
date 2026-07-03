@@ -367,6 +367,19 @@
     color: rgba(139,144,165,0.7); font-size: 12px; letter-spacing: .12em; }
   footer .heart { color: var(--accent); }
 
+  /* ---------- CORNER MUSIC MINI-PLAYER ---------- */
+  .mini-player { position: fixed; bottom: 16px; right: 16px; z-index: 85; width: 220px;
+    border-radius: 12px; overflow: hidden; background: #000;
+    box-shadow: 0 8px 30px rgba(0,0,0,.35); border: 1px solid var(--border); }
+  #miniYt { width: 100%; aspect-ratio: 16/9; display: block; border: 0; }
+  .mini-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(18,20,24,.96); }
+  .mini-title { flex: 1; color: #e9ebf2; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+    font-family: 'Orbitron', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-btn { background: none; border: none; color: #e9ebf2; cursor: pointer; font-size: 14px;
+    line-height: 1; padding: 2px 3px; transition: transform .15s; }
+  .mini-btn:hover { transform: scale(1.15); }
+  @media (max-width: 560px) { .mini-player { width: 164px; bottom: 12px; right: 12px; } }
+
 
   /* ---------- PASSWORD GATE ---------- */
   #gate { position: fixed; inset: 0; z-index: 200; background: var(--bg);
@@ -555,6 +568,16 @@
     <p>Made with <span class="heart">✦</span> for <span id="footNames">Han &amp; Leia</span></p>
     <p style="margin-top:8px; opacity:.7;">In a galaxy far, far away…</p>
   </footer>
+
+  <!-- corner music mini-player (official YouTube) -->
+  <div id="miniPlayer" class="mini-player">
+    <div id="miniYt"></div>
+    <div class="mini-bar">
+      <span class="mini-title">♪ Our Song</span>
+      <button id="miniMute" class="mini-btn" type="button" aria-label="Unmute" title="Tap for sound">🔇</button>
+      <button id="miniClose" class="mini-btn" type="button" aria-label="Close player" title="Close">✕</button>
+    </div>
+  </div>
 
   <div id="lightbox"><img src="" alt="" id="lightboxImg" /></div>
 
@@ -916,6 +939,52 @@ const io = new IntersectionObserver(entries => {
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 // ===== RSVP form is disabled for now (showing "Coming soon") =====
+
+// ===== corner music mini-player (official YouTube; muted autoplay, unmute on first tap) =====
+(function miniMusic(){
+  const wrap = document.getElementById('miniPlayer'); if (!wrap) return;
+  const VIDEO = 'KQetemT1sWc';
+  const muteBtn = document.getElementById('miniMute');
+  let player = null, ready = false, unmuted = false;
+
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+
+  window.onYouTubeIframeAPIReady = function(){
+    player = new YT.Player('miniYt', {
+      videoId: VIDEO,
+      playerVars: { autoplay: 1, mute: 1, loop: 1, playlist: VIDEO, playsinline: 1, controls: 0, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: e => { ready = true; e.target.mute(); e.target.playVideo(); },
+        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) e.target.playVideo(); }
+      }
+    });
+  };
+
+  function unmute(){
+    if (!ready || unmuted) return;
+    unmuted = true;
+    player.unMute(); player.setVolume(45); player.playVideo();
+    muteBtn.textContent = '🔊'; muteBtn.title = 'Mute';
+  }
+  // first interaction anywhere turns the sound on (browser autoplay rule)
+  const onFirst = () => { unmute(); removeEventListener('pointerdown', onFirst); removeEventListener('keydown', onFirst); };
+  addEventListener('pointerdown', onFirst);
+  addEventListener('keydown', onFirst);
+
+  muteBtn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (!ready) return;
+    if (player.isMuted()) { player.unMute(); player.setVolume(45); player.playVideo(); unmuted = true; muteBtn.textContent = '🔊'; muteBtn.title = 'Mute'; }
+    else { player.mute(); muteBtn.textContent = '🔇'; muteBtn.title = 'Tap for sound'; }
+  });
+  document.getElementById('miniClose').addEventListener('click', ev => {
+    ev.stopPropagation();
+    try { player && player.stopVideo(); } catch(e){}
+    wrap.remove();
+  });
+})();
 
 
 // ===== PASSWORD GATE =====
