@@ -368,6 +368,28 @@
     color: rgba(139,144,165,0.7); font-size: 12px; letter-spacing: .12em; }
   footer .heart { color: var(--accent); }
 
+  /* ---------- CORNER MUSIC MINI-PLAYER ---------- */
+  .mini-player { position: fixed; bottom: max(16px, env(safe-area-inset-bottom));
+    right: max(16px, env(safe-area-inset-right)); z-index: 85; width: 220px;
+    border-radius: 12px; overflow: hidden; background: #000;
+    box-shadow: 0 8px 30px rgba(0,0,0,.35); border: 1px solid var(--border); }
+  .mini-media { width: 100%; aspect-ratio: 16/9; background: #11141a; }
+  #miniYt { width: 100% !important; height: 100% !important; display: block; border: 0; }
+  .mini-bar { display: flex; align-items: center; gap: 7px; padding: 6px 8px; background: rgba(18,20,24,.96); }
+  .mini-title { flex: 1; color: #e9ebf2; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    font-family: 'Orbitron', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-btn { background: none; border: none; color: #e9ebf2; cursor: pointer; font-size: 14px;
+    line-height: 1; padding: 3px; border-radius: 4px; transition: transform .15s, color .15s; }
+  .mini-btn:hover { transform: scale(1.12); color: var(--gold); }
+  .mini-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .mini-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  @media (max-width: 560px) {
+    .mini-player { width: min(164px, calc(100vw - 24px)); bottom: max(84px, calc(env(safe-area-inset-bottom) + 72px));
+      right: max(12px, env(safe-area-inset-right)); }
+    .mini-title { font-size: 9px; }
+  }
+
 
 
   /* ---------- PASSWORD GATE ---------- */
@@ -557,6 +579,18 @@
     <p>Made with <span class="heart">✦</span> for <span id="footNames">Han &amp; Leia</span></p>
     <p style="margin-top:8px; opacity:.7;">In a galaxy far, far away…</p>
   </footer>
+
+  <!-- corner music mini-player (official YouTube) -->
+  <aside id="miniPlayer" class="mini-player" aria-label="Music player">
+    <div class="mini-media"><div id="miniYt"></div></div>
+    <div class="mini-bar">
+      <span class="mini-title" title="Here Comes The Sun — The Beatles">♪ Here Comes The Sun</span>
+      <button id="miniToggle" class="mini-btn" type="button" aria-label="Play song" title="Play">▶</button>
+      <button id="miniMute" class="mini-btn" type="button" aria-label="Mute song" title="Mute">🔊</button>
+      <button id="miniClose" class="mini-btn" type="button" aria-label="Close music player" title="Close">✕</button>
+    </div>
+    <span id="miniStatus" class="mini-status" aria-live="polite">Starting music</span>
+  </aside>
 
   <div id="lightbox"><img src="" alt="" id="lightboxImg" /></div>
 
@@ -918,6 +952,141 @@ const io = new IntersectionObserver(entries => {
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 // ===== RSVP form is disabled for now (showing "Coming soon") =====
+
+// ===== corner music mini-player (sound-first autoplay with muted fallback) =====
+(function miniMusic(){
+  const wrap = document.getElementById('miniPlayer'); if (!wrap) return;
+  const VIDEO = 'KQetemT1sWc';
+  const VOLUME = 38;
+  const toggleBtn = document.getElementById('miniToggle');
+  const muteBtn = document.getElementById('miniMute');
+  const closeBtn = document.getElementById('miniClose');
+  const status = document.getElementById('miniStatus');
+  let player = null, ready = false, playing = false, muted = false, closed = false;
+  let interactionSeen = false, wantsSound = false, fallbackTimer = null;
+
+  function setStatus(message){ status.textContent = message; }
+  function setPlaying(state){
+    playing = Boolean(state);
+    toggleBtn.textContent = playing ? '❚❚' : '▶';
+    toggleBtn.title = playing ? 'Pause' : 'Play';
+    toggleBtn.setAttribute('aria-label', playing ? 'Pause song' : 'Play song');
+  }
+  function setMuted(state){
+    muted = Boolean(state);
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.title = muted ? 'Unmute' : 'Mute';
+    muteBtn.setAttribute('aria-label', muted ? 'Unmute song' : 'Mute song');
+  }
+  function clearFallbackTimer(){ clearTimeout(fallbackTimer); fallbackTimer = null; }
+  function fallbackToMuted(){
+    if (!ready || closed) return;
+    clearFallbackTimer();
+    player.mute();
+    setMuted(true);
+    player.playVideo();
+    setStatus('Playing muted — interact with the page for sound');
+  }
+  function enableSound(){
+    wantsSound = true;
+    clearFallbackTimer();
+    if (!ready || closed) return;
+    player.setVolume(VOLUME);
+    player.unMute();
+    setMuted(false);
+    player.playVideo();
+    setStatus('Playing Here Comes The Sun by The Beatles');
+  }
+  function attemptSoundAutoplay(){
+    player.setVolume(VOLUME);
+    player.unMute();
+    setMuted(false);
+    player.playVideo();
+    setStatus('Starting music with sound');
+    fallbackTimer = setTimeout(() => {
+      if (!interactionSeen && player.getPlayerState() !== YT.PlayerState.PLAYING) fallbackToMuted();
+    }, 1800);
+  }
+  function removeInteractionListeners(){
+    removeEventListener('pointerdown', onFirstInteraction, true);
+    removeEventListener('keydown', onFirstInteraction, true);
+  }
+  function markInteraction(){
+    if (interactionSeen) return;
+    interactionSeen = true;
+    clearFallbackTimer();
+    removeInteractionListeners();
+  }
+  function onFirstInteraction(event){
+    if (event.target instanceof Element && event.target.closest('#miniPlayer')) return;
+    markInteraction();
+    enableSound();
+  }
+
+  addEventListener('pointerdown', onFirstInteraction, { capture: true, passive: true });
+  addEventListener('keydown', onFirstInteraction, true);
+
+  function createPlayer(){
+    if (closed || player || !window.YT || !YT.Player) return;
+    player = new YT.Player('miniYt', {
+      videoId: VIDEO,
+      playerVars: { autoplay: 1, mute: 0, loop: 1, playlist: VIDEO, playsinline: 1, controls: 0, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => {
+          ready = true;
+          if (wantsSound) enableSound(); else attemptSoundAutoplay();
+        },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.PLAYING) {
+            clearFallbackTimer();
+            setPlaying(true);
+            setMuted(player.isMuted());
+            setStatus(player.isMuted() ? 'Playing muted — interact with the page for sound' : 'Playing Here Comes The Sun by The Beatles');
+          } else if (e.data === YT.PlayerState.PAUSED) {
+            setPlaying(false);
+            setStatus('Song paused');
+          } else if (e.data === YT.PlayerState.ENDED) player.playVideo();
+        },
+        onAutoplayBlocked: () => fallbackToMuted(),
+        onError: () => { clearFallbackTimer(); setPlaying(false); setStatus('Music is temporarily unavailable'); }
+      }
+    });
+  }
+
+  const previousReady = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = function(){
+    if (typeof previousReady === 'function') previousReady();
+    createPlayer();
+  };
+  if (window.YT && YT.Player) createPlayer();
+  else if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.async = true;
+    tag.onerror = () => { setPlaying(false); setStatus('Music is temporarily unavailable'); };
+    document.head.appendChild(tag);
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (!ready) return;
+    markInteraction();
+    if (playing) player.pauseVideo(); else player.playVideo();
+  });
+  muteBtn.addEventListener('click', () => {
+    if (!ready) return;
+    markInteraction();
+    if (player.isMuted()) enableSound();
+    else { player.mute(); setMuted(true); setStatus('Playing muted'); }
+  });
+  closeBtn.addEventListener('click', () => {
+    markInteraction();
+    closed = true;
+    clearFallbackTimer();
+    removeInteractionListeners();
+    try { player && player.destroy(); } catch(e){}
+    wrap.remove();
+  });
+})();
 
 
 
