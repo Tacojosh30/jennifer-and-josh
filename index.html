@@ -17,20 +17,26 @@
 <style>
   :root {
     --gold: #f1e96b;            /* soft pastel lemon: buttons, saber dividers, glows */
-    --accent: #7a5c00;          /* readable brass-gold for text on the light hull */
+    --accent: #574100;          /* readable brass-gold for text on the light hull */
     --on-gold: #1c1d10;         /* dark text that sits on a gold fill */
     --bg: #cdd1d5;              /* light Millennium Falcon hull gray */
     --bg2: #e8eaec;
     --panel: rgba(255,255,255,0.55);
     --border: rgba(20,24,31,0.14);
     --text: #20242b;
-    --muted: #586069;
+    --muted: #414952;
     --saber-blue: #2f7fd6;
     --saber-red: #d63a3a;
     --saber-green: #2fae57;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html {
+    --nav-height: 84px;
+    --ribbon-height: clamp(180px, 26vw, 300px);
+    --ribbon-small: clamp(48px, min(9vw, 12vh), 144px);
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--nav-height) + var(--ribbon-small) + 8px);
+  }
   body {
     background: radial-gradient(ellipse 120% 80% at 50% -10%, var(--bg2), var(--bg) 55%);
     color: var(--text);
@@ -78,11 +84,15 @@
     font-size: clamp(11px, 1.7vw, 17px); letter-spacing: .42em; text-transform: uppercase; opacity: .92; }
   @keyframes introLogo {
     0%{opacity:0; transform:scale(2.8);} 12%{opacity:1;} 84%{opacity:1;} 100%{opacity:0; transform:scale(.12);} }
-  #introSkip { position: absolute; bottom: 24px; right: 26px; z-index: 3; cursor: pointer;
+  #intro button { position: absolute; bottom: 24px; z-index: 3; cursor: pointer; min-height: 44px;
     background: none; border: 1px solid rgba(255,255,255,.4); color: rgba(255,255,255,.8);
     font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: .15em; text-transform: uppercase;
     padding: 8px 14px; border-radius: 999px; transition: border-color .2s, color .2s; }
-  #introSkip:hover { border-color: var(--gold); color: var(--gold); }
+  #introSkip { right: 20px; }
+  #introSound { left: 20px; }
+  #intro button:hover { border-color: var(--gold); color: var(--gold); }
+  #introReplay { background: none; border: 0; color: var(--accent); cursor: pointer; min-height: 44px;
+    font: inherit; padding: 12px; text-decoration: underline; text-underline-offset: 3px; }
 
   /* ---------- NAV ---------- */
   nav {
@@ -101,13 +111,16 @@
     border-bottom: 1px solid var(--border);
   }
   nav a {
-    color: var(--muted); text-decoration: none;
-    font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: #292f38; text-decoration: none;
+    font-size: 14px; letter-spacing: .08em; text-transform: uppercase;
     padding: 7px 11px; border-radius: 16px; transition: color .2s, background .2s;
     font-family: 'Orbitron', sans-serif; font-weight: 500;
     display: flex; flex-direction: column; align-items: center; gap: 5px; line-height: 1;
   }
+  nav a { min-width: 44px; min-height: 44px; }
   nav a:hover { color: var(--text); }
+  :focus-visible { outline: 3px solid #184a78; outline-offset: 2px; }
+  #intro :focus-visible, #lightbox :focus-visible { outline-color: var(--gold); }
   nav a.rsvp { color: var(--on-gold); background: var(--gold); }
   nav a.rsvp:hover { color: var(--on-gold); filter: brightness(1.08); }
   nav .trooper { width: 26px; height: 26px; display: block;
@@ -116,7 +129,7 @@
     filter: drop-shadow(0 0 6px rgba(241,233,107,0.55)); }
 
   /* ---------- SHARED ---------- */
-  section { position: relative; z-index: 10; padding: 110px 24px; scroll-margin-top: 84px; }
+  section { position: relative; z-index: 10; padding: 104px 24px 110px; }
   .inner { max-width: 980px; margin: 0 auto; }
   .center { text-align: center; }
   .kicker {
@@ -141,7 +154,8 @@
   /* ---------- HERO ---------- */
   .hero {
     min-height: 100vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; padding: 90px 24px 70px;
+    align-items: center; justify-content: center; text-align: center;
+    padding: calc(var(--nav-height) + var(--ribbon-height) + 32px) 20px 40px;
     position: relative; overflow: hidden;
   }
   .falcon-bg {
@@ -156,7 +170,7 @@
   }
   .hero-content {
     position: relative; z-index: 1;
-    display: flex; flex-direction: column; align-items: center;
+    display: flex; flex-direction: column; align-items: center; width: 100%;
   }
   @keyframes floaty { 0%,100% { transform: translateY(16%); } 50% { transform: translateY(19%); } }
   .hero .eyebrow {
@@ -166,7 +180,7 @@
   }
   .hero .names {
     font-family: 'Great Vibes', 'Cormorant Garamond', cursive; font-weight: 400; line-height: 1.04;
-    font-size: clamp(58px, 13vw, 144px); margin: 10px 0 6px; color: var(--text);
+    font-size: clamp(52px, min(13vw, 12vh), 144px); margin: 10px 0 6px; color: var(--text);
     letter-spacing: 0.01em;
     opacity: 0; animation: rise 1.1s ease forwards 0.45s;
   }
@@ -178,29 +192,37 @@
     opacity: 0; animation: rise 1.1s ease forwards 0.7s;
   }
   .hero .saber {
-    height: 3px; width: 0; margin: 38px auto 34px; border-radius: 3px;
+    height: 3px; width: 0; margin: 20px auto; border-radius: 3px;
     background: linear-gradient(90deg, transparent, var(--gold), #fff, var(--gold), transparent);
     box-shadow: 0 0 14px 2px rgba(241,233,107,0.55);
     animation: ignite 0.9s cubic-bezier(.2,.8,.2,1) forwards 0.95s;
   }
   .hero .date {
-    font-family: 'Orbitron', sans-serif; letter-spacing: 0.3em; text-transform: uppercase;
-    font-size: clamp(12px,1.8vw,16px);
+    font: 600 clamp(18px, 2vw, 23px)/1.35 'Cormorant Garamond', Georgia, serif;
+    letter-spacing: .055em; color: #614805;
     opacity: 0; animation: rise 1.1s ease forwards 1.05s;
   }
-  .hero .venue { color: var(--muted); font-size: clamp(12px,1.6vw,15px); margin-top: 8px;
+  .hero .venue { color: var(--text); margin-top: 12px;
     opacity: 0; animation: rise 1.1s ease forwards 1.2s; }
+  .venue strong { display: block; font: 400 clamp(42px, 5vw, 60px)/1.2 'Great Vibes', 'Cormorant Garamond', cursive; }
+  .venue a { display: inline-flex; align-items: center; min-height: 44px;
+    color: #39414c; font-size: clamp(15px, 1.3vw, 17px); font-weight: 400;
+    text-decoration: none; }
+  .venue a:hover { color: #614805; }
+  .venue .times { margin-top: 9px; font: italic 400 clamp(21px, 2vw, 25px)/1.3 'Cormorant Garamond', Georgia, serif; }
 
-  .countdown { display: flex; gap: clamp(10px,3vw,30px); margin-top: 20px;
+  .countdown { display: flex; justify-content: center; width: min(100%, 420px); margin-top: 22px;
     opacity: 0; animation: rise 1.1s ease forwards 1.35s; }
-  .unit { min-width: 60px; }
-  .unit .num { font-family: 'Orbitron', sans-serif; font-weight: 700;
-    font-size: clamp(24px,5vw,46px); color: #2a2e35; font-variant-numeric: tabular-nums; }
-  .unit .lbl { display: block; margin-top: 6px; font-size: 10px; letter-spacing: 0.25em;
-    text-transform: uppercase; color: var(--muted); }
+  .unit { flex: 1; position: relative; }
+  .unit + .unit::before { content: ""; position: absolute; left: 0; top: 18%; height: 64%;
+    border-left: 1px solid rgba(122,92,0,.4); }
+  .unit .num { display: block; font: 600 clamp(34px, 5vw, 48px)/1 'Cormorant Garamond', Georgia, serif;
+    font-variant-numeric: lining-nums tabular-nums; }
+  .unit .lbl { display: block; margin-top: 5px; font-size: 11px; font-weight: 500;
+    letter-spacing: .16em; text-transform: uppercase; color: #424955; }
   .hero .cta {
-    margin-top: 24px; font-family: 'Orbitron', sans-serif; font-weight: 500;
-    letter-spacing: 0.18em; text-transform: uppercase; font-size: 12px; color: var(--on-gold);
+    margin-top: 16px; font-family: 'Orbitron', sans-serif; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; font-size: 16px; color: var(--on-gold);
     background: var(--gold); border: none; padding: 14px 26px; border-radius: 999px;
     cursor: pointer; transition: transform .15s, box-shadow .15s; text-decoration: none;
     opacity: 0; animation: rise 1.1s ease forwards 1.5s;
@@ -236,8 +258,13 @@
     font-size: clamp(18px, 2.4vw, 22px); line-height: 1.5; }
 
   /* auto-scrolling home photo strip */
-  .photo-strip { position: relative; z-index: 10; overflow: hidden; padding: 0;
-    width: 100vw; margin: 0 0 32px; box-sizing: border-box; }
+  .photo-strip { position: fixed; inset: var(--nav-height) 0 auto; z-index: 55; overflow: hidden;
+    background: var(--bg); }
+  .photo-strip .strip-item:not(.ph) {
+    height: max(var(--ribbon-small), calc(var(--ribbon-height) - var(--ribbon-scroll, 0px)));
+    aspect-ratio: auto;
+  }
+  .photo-strip .strip-item img { width: auto; object-fit: contain; }
   .strip-track { display: flex; width: max-content; will-change: transform;
     animation: marquee 55s linear infinite; }
   .photo-strip:hover .strip-track { animation-play-state: paused; }
@@ -256,6 +283,14 @@
   /* ---------- CARDS GRID ---------- */
   .grid { display: grid; gap: 18px; margin-top: 50px; }
   .grid.two { grid-template-columns: repeat(2, 1fr); }
+  :is(#travel, #accommodations) { --muted: #303640; --accent: #594200; --text: #12161d; }
+  :is(#travel, #accommodations) .sub { font-size: clamp(18px, 1.5vw, 20px); }
+  :is(#travel, #accommodations) .kicker { font-size: 13px; }
+  :is(#travel, #accommodations) .title { font-size: clamp(36px, 6vw, 58px); }
+  #accommodations .card { display: flex; flex-direction: column; align-items: center; }
+  #accommodations .card h3 { margin-bottom: auto; }
+  #accommodations .card p { margin-top: 12px; }
+  #accommodations .grid + .sub { margin-top: 28px; }
   .grid.three { grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); }
   .card {
     background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
@@ -263,9 +298,9 @@
   }
   .card:hover { transform: translateY(-3px); border-color: rgba(241,233,107,0.3);
     box-shadow: 0 14px 40px rgba(0,0,0,0.4); }
-  .card h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 23px; color: var(--text); margin-bottom: 4px; }
-  .card .meta { color: var(--accent); font-size: 13px; letter-spacing: .08em; margin-bottom: 10px; }
-  .card p { color: var(--muted); font-size: 14px; }
+  .card h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 26px; color: var(--text); margin-bottom: 4px; }
+  .card .meta { color: var(--accent); font-size: 16px; letter-spacing: .05em; margin-bottom: 10px; }
+  .card p { color: var(--muted); font-size: 17px; }
   .card a.maplink { display: inline-block; margin-top: 12px; color: var(--saber-blue);
     text-decoration: none; font-size: 13px; letter-spacing: .05em; }
   .card a.maplink:hover { text-decoration: underline; }
@@ -274,7 +309,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     margin-top: 14px; padding: 11px 18px; border-radius: 999px;
     border: 1px solid var(--gold); color: var(--accent); text-decoration: none;
-    font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    font-family: 'Orbitron', sans-serif; font-size: 14px; letter-spacing: .07em; text-transform: uppercase;
     transition: background .2s, color .2s;
   }
   .btn-link:hover { background: var(--gold); color: var(--on-gold); }
@@ -290,16 +325,19 @@
     background: linear-gradient(90deg, transparent, var(--gold), #fff, var(--gold), transparent);
     box-shadow: 0 0 14px 2px rgba(241,233,107,0.5); }
   .gcol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .gallery figure { margin: 0; cursor: pointer; overflow: hidden; line-height: 0;
+  .gallery figure, .gallery button { width: 100%; border: 0; margin: 0; cursor: pointer; overflow: hidden; line-height: 0;
     background: linear-gradient(135deg, #dfe1e4, #cdd1d5); }
   .gallery img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .25s ease; }
-  .gallery figure:hover img { opacity: .88; }
+  .gallery button:hover img { opacity: .88; }
   .gallery .ph { display: flex; align-items: center; justify-content: center; min-height: 240px;
     color: var(--muted); font-size: 12px; letter-spacing: .15em; text-transform: uppercase; text-align: center; padding: 10px; }
   /* lightbox */
-  #lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(2,3,6,0.92);
-    display: none; align-items: center; justify-content: center; padding: 30px; cursor: zoom-out; }
-  #lightbox.open { display: flex; }
+  #lightbox { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    border: 0; background: rgba(2,3,6,0.92); align-items: center; justify-content: center; cursor: zoom-out; }
+  #lightbox[open] { display: flex; }
+  body:has(#lightbox[open]) { overflow: hidden; }
+  #lightbox button { position: absolute; top: 10px; right: 12px; width: 44px; height: 44px;
+    border-radius: 50%; border: 1px solid white; color: white; background: #20242b; cursor: pointer; font-size: 26px; }
   #lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 10px; box-shadow: 0 0 60px rgba(0,0,0,.6); }
 
   /* ---------- WEDDING PARTY ---------- */
@@ -312,6 +350,9 @@
     background: linear-gradient(135deg, #dfe1e4, #cdd1d5); border: 1px solid var(--border);
     object-fit: cover; }
   .person .avatar[src$="stephen-avatar.jpg"] { object-position: 50% 20%; }
+  .person .avatar[src$="IMG_0371.png"] { object-position: center top; }
+  .person .avatar[src$="IMG_0367.jpeg"] { object-position: 50% 8%; }
+  .person .avatar:is([src$="IMG_0368.jpeg"], [src$="IMG_0369.jpeg"], [src$="IMG_0370.jpeg"]) { object-position: center top; }
   .person .pname { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 20px; color: var(--text); }
   .person .prole { color: var(--accent); font-size: 12px; letter-spacing: .08em; }
   .person .pnote { color: var(--muted); font-size: 13px; margin-top: 4px; }
@@ -329,6 +370,15 @@
   .qa .ans p { padding: 0 20px 18px; color: var(--muted); font-size: 14px; }
 
   /* ---------- RSVP FORM ---------- */
+  #rsvp .invitation { display: flex; flex-direction: column; align-items: center; gap: 18px;
+    width: fit-content; max-width: 100%; margin: 36px auto 0; text-decoration: none; border-radius: 18px; }
+  #rsvp .invitation span { position: relative; padding: 14px 22px; border-radius: 22px;
+    background: var(--gold); color: var(--on-gold); font: 700 clamp(13px, 3vw, 16px)/1.4 'Orbitron', sans-serif;
+    box-shadow: 0 4px 14px rgba(20,24,31,.14); }
+  #rsvp .invitation span::after { content: ""; position: absolute; top: 100%; left: 50%;
+    border: 11px solid transparent; border-top-color: var(--gold); margin: -1px 0 0 -11px; }
+  #rsvp .invitation:is(:hover,:focus-visible) span { text-decoration: underline; text-underline-offset: 3px; }
+  #rsvp .invitation svg { width: clamp(112px, 30vw, 144px); height: auto; }
   .form-wrap { max-width: 600px; margin: 48px auto 0; background: var(--panel);
     border: 1px solid var(--border); border-radius: 18px; padding: 30px; }
   .field { margin-bottom: 18px; text-align: left; }
@@ -365,32 +415,8 @@
 
   /* ---------- FOOTER ---------- */
   footer { position: relative; z-index: 10; text-align: center; padding: 50px 24px 70px;
-    color: rgba(139,144,165,0.7); font-size: 12px; letter-spacing: .12em; }
+    color: var(--muted); font-size: 12px; letter-spacing: .12em; }
   footer .heart { color: var(--accent); }
-
-  /* ---------- CORNER MUSIC MINI-PLAYER ---------- */
-  .mini-player { position: fixed; bottom: max(16px, env(safe-area-inset-bottom));
-    right: max(16px, env(safe-area-inset-right)); z-index: 85; width: 220px;
-    border-radius: 12px; overflow: hidden; background: #000;
-    box-shadow: 0 8px 30px rgba(0,0,0,.35); border: 1px solid var(--border); }
-  .mini-media { width: 100%; aspect-ratio: 16/9; background: #11141a; }
-  #miniYt { width: 100% !important; height: 100% !important; display: block; border: 0; }
-  .mini-bar { display: flex; align-items: center; gap: 7px; padding: 6px 8px; background: rgba(18,20,24,.96); }
-  .mini-title { flex: 1; color: #e9ebf2; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
-    font-family: 'Orbitron', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mini-btn { background: none; border: none; color: #e9ebf2; cursor: pointer; font-size: 14px;
-    line-height: 1; padding: 3px; border-radius: 4px; transition: transform .15s, color .15s; }
-  .mini-btn:hover { transform: scale(1.12); color: var(--gold); }
-  .mini-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-  .mini-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-  @media (max-width: 560px) {
-    .mini-player { width: min(164px, calc(100vw - 24px)); bottom: max(84px, calc(env(safe-area-inset-bottom) + 72px));
-      right: max(12px, env(safe-area-inset-right)); }
-    .mini-title { font-size: 9px; }
-  }
-
-
 
   /* ---------- PASSWORD GATE ---------- */
   #gate { position: fixed; inset: 0; z-index: 200; background: var(--bg);
@@ -404,23 +430,39 @@
   #gateErr { color: var(--saber-red); font-size: 13px; margin-top: 12px; min-height: 18px; }
 
   /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 1050px) {
+    nav { padding: 8px 4px; gap: 4px 0; }
+    nav a { font-size: 13px; padding: 5px 7px; letter-spacing: .04em; }
+  }
   @media (max-width: 720px) {
     .timeline::before { left: 18px; }
     .tl-item { width: 100%; left: 0 !important; text-align: left !important; padding-left: 44px; padding-right: 0; }
     .tl-item .dot { left: 12px !important; right: auto !important; }
-    nav a { font-size: 9px; padding: 5px 7px; gap: 4px; }
+    nav a { font-size: clamp(11px, 3.1vw, 13px); padding: 5px 6px; gap: 4px; letter-spacing: .02em; }
+    .hero .saber { margin: 12px auto; }
+    .hero .venue { text-wrap: balance; }
     nav .trooper { width: 19px; height: 19px; }
     .grid.two, .grid.three { grid-template-columns: 1fr; }
-    section { padding: 80px 20px; }
+    section { padding: 76px 20px 80px; }
+  }
+  @media (max-width: 370px) {
+    nav a { padding-inline: 3px; }
+    .party { column-gap: 8px; }
   }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   @keyframes ignite { from { width: 0; opacity: 0; } to { width: min(260px,60vw); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { * { animation-duration: .001s !important; } .reveal { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation-duration: .001s !important; }
+    .reveal { transition: none; }
+  }
 </style>
 </head>
 <body>
   <!-- ===== STAR WARS INTRO LOADER ===== -->
   <div id="intro">
+    <audio id="introAudio" preload="auto"></audio>
+    <button id="introSound" type="button" hidden>Play with sound</button>
     <button id="introSkip" type="button">Skip ›</button>
     <p class="intro-blue">In a galaxy near you….</p>
     <div class="intro-logo">
@@ -445,12 +487,22 @@
     <a href="#top">Home</a>
     <a href="#story">Story</a>
     <a href="#travel">Travel</a>
+    <a href="#accommodations">Hotels
+      <svg viewBox="0 0 32 32" class="trooper" aria-hidden="true">
+        <path d="M23 21A12 12 0 0 1 12 4a12 12 0 1 0 16 16z" fill="#bdc6d4" stroke="#909caf"/>
+        <path d="M21 3l1.6 5L27 10l-4.4 1.5L21 17l-1.6-5.5L15 10l4.4-2z" fill="currentColor"/>
+      </svg>
+    </a>
     <a href="#registry">Registry</a>
     <a href="#gallery">Gallery</a>
     <a href="#party">Party</a>
     <a href="#faq" class="acr">FAQ</a>
     <a href="#rsvp" class="rsvp acr">RSVP</a>
+    <a class="music-jump" href="#music">Music<span class="trooper" aria-hidden="true">♫</span></a>
   </nav>
+  <div class="photo-strip" role="region" aria-label="Our photos">
+    <div class="strip-track" id="stripTrack"></div>
+  </div>
 
   <!-- ===== HERO ===== -->
   <header class="hero" id="top">
@@ -487,24 +539,29 @@
       </svg>
     </div>
     <div class="hero-content">
-      <section class="photo-strip" aria-label="Our photos">
-        <div class="strip-track" id="stripTrack"></div>
-      </section>
       <p class="eyebrow">A New Hope</p>
       <h1 class="names"><span id="p1">Han</span><span class="amp">&amp;</span><span id="p2">Leia</span></h1>
       <p class="tagline" id="tagline"></p>
       <div class="saber"></div>
       <p class="date" id="date"></p>
-      <p class="venue" id="venue"></p>
+      <div class="venue">
+        <strong>Liberty House</strong>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Liberty+House%2C+76+Audrey+Zapp+Drive%2C+Jersey+City%2C+NJ+07305" target="_blank" rel="noopener"><span id="venue"></span></a>
+        <div class="times"><span>Ceremony at 5:00 PM</span></div>
+      </div>
       <div class="countdown" id="countdown">
         <div class="unit"><span class="num" id="d">00</span><span class="lbl">Days</span></div>
         <div class="unit"><span class="num" id="h">00</span><span class="lbl">Hours</span></div>
         <div class="unit"><span class="num" id="m">00</span><span class="lbl">Min</span></div>
         <div class="unit"><span class="num" id="s">00</span><span class="lbl">Sec</span></div>
       </div>
-      <a href="#rsvp" class="cta">May the love be with you</a>
     </div>
   </header>
+
+  <aside id="music" aria-label="Music">
+    <h2>Here Comes the Sun</h2>
+    <p>The Beatles</p>
+  </aside>
 
   <!-- ===== STORY ===== -->
   <section id="story"><div class="inner center">
@@ -523,6 +580,28 @@
     <p class="sub reveal" id="travelNote"></p>
     <div class="saber-sm reveal"></div>
     <div class="grid two reveal" id="hotels"></div>
+  </div></section>
+
+  <!-- ===== ACCOMMODATIONS ===== -->
+  <section id="accommodations"><div class="inner center">
+    <p class="kicker reveal">Hotel Room Blocks</p>
+    <h2 class="title reveal">Hotels</h2>
+    <p class="sub reveal">For your convenience, we have reserved room blocks at the following hotels in Jersey City, NJ.
+      Please book your accommodations by <strong><time datetime="2027-02-11">February 11, 2027</time></strong> to take advantage of our preferred group rates.</p>
+    <div class="saber-sm reveal"></div>
+    <div class="grid two reveal">
+      <div class="card">
+        <h3>The Westin Jersey City Newport</h3>
+        <p>479 Washington Boulevard<br>Jersey City, NJ 07310</p>
+        <a class="btn-link" href="https://book.passkey.com/e/51406267?utm_source=8180613&amp;utm_medium=email&amp;utm_campaign=302484799&amp;trkid=627294831&amp;linkid=4281804999" target="_blank" rel="noopener">Book Your Stay at The Westin</a>
+      </div>
+      <div class="card">
+        <h3>DoubleTree by Hilton Hotel &amp; Suites Jersey City</h3>
+        <p>455 Washington Boulevard<br>Jersey City, NJ 07310</p>
+        <a class="btn-link" href="https://www.hilton.com/en/attend-my-event/lee-chen-wedding-2027/" target="_blank" rel="noopener">Book Your Stay at DoubleTree</a>
+      </div>
+    </div>
+    <p class="sub reveal">We look forward to celebrating with you!</p>
   </div></section>
 
   <!-- ===== REGISTRY ===== -->
@@ -568,31 +647,54 @@
   <section id="rsvp"><div class="inner center">
     <p class="kicker reveal">Respond</p>
     <h2 class="title reveal">RSVP</h2>
+    <p class="sub reveal" id="rsvpNote"></p>
     <div class="saber-sm reveal"></div>
-    <div class="form-wrap reveal" style="text-align:center; padding:52px 30px;">
-      <p style="font-family:'Great Vibes',cursive; font-size:clamp(42px,8vw,68px); line-height:1; color:var(--text);">Coming soon&hellip;</p>
-      <p class="sub" style="margin:14px auto 0;">Our RSVP portal is being prepared &mdash; check back soon to send your response.</p>
-    </div>
+    <a class="invitation" href="https://withjoy.com/lovejenniferandjosh/rsvp">
+      <span>Click me to RSVP</span>
+      <svg viewBox="0 0 144 156" role="img" aria-label="Darth Vader" fill="#101218">
+        <defs>
+          <linearGradient id="vader-armor">
+            <stop stop-color="#11141a"/><stop offset=".25" stop-color="#535b68"/>
+            <stop offset=".47" stop-color="#222732"/><stop offset="1" stop-color="#06070b"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="72" cy="147" rx="54" ry="6" opacity=".17"/>
+        <path d="M44 72Q28 86 17 143Q72 150 127 143Q116 86 100 72Z"/>
+        <path fill="#303541" d="M40 92L27 140L38 137ZM104 92L117 140L106 137Z"/>
+        <path d="M50 110H94L99 136Q110 137 106 146H76L72 121L68 146H38Q34 137 45 136Z"/>
+        <rect x="47" y="77" width="50" height="42" rx="8" fill="url(#vader-armor)"/>
+        <path d="M48 87L35 111M96 87L109 111" stroke="#191d25" stroke-width="17" stroke-linecap="round"/>
+        <path d="M113 107L138 40" stroke="#e33444" stroke-width="8" stroke-linecap="round"/>
+        <path d="M113 107L138 40" stroke="#ffeded" stroke-width="3" stroke-linecap="round"/>
+        <path d="M106 125L116 98" stroke="#737c89" stroke-width="7"/>
+        <circle cx="34" cy="113" r="10"/><circle cx="110" cy="113" r="10"/>
+        <rect x="60" y="86" width="24" height="21" rx="2" stroke="#78818d"/>
+        <path stroke="#d6dbe3" stroke-width="3" d="M64 91h8m-8 5h8m-8 5h8"/>
+        <path stroke="#69c5ed" stroke-width="4" d="M75 92h5"/>
+        <path stroke="#f24444" stroke-width="4" d="M75 100h5"/>
+        <path stroke="#090b10" stroke-width="7" d="M47 114H97"/>
+        <path stroke="#7bd2ac" stroke-width="3" d="M53 114h6m26 0h6"/>
+        <path fill="url(#vader-armor)" stroke="#08090d" stroke-width="2" d="M19 72Q29 54 31 36Q36 4 72 4Q108 4 113 36Q115 54 125 72Q72 89 19 72Z"/>
+        <path d="M36 43Q49 28 72 40Q95 28 108 43L99 70L84 81H60L45 70Z"/>
+        <path fill="#454d59" d="M68 5H76L78 39H66ZM41 50L61 58L51 68ZM103 50L83 58L93 68Z"/>
+        <path fill="#07080b" stroke="#626a76" stroke-width="2" d="M42 45Q51 36 68 49Q49 64 42 45ZM102 45Q93 36 76 49Q95 64 102 45Z"/>
+        <path d="M56 73L72 53L88 73Z" stroke="#858d98" stroke-width="2"/>
+        <path stroke="#78818b" stroke-width="2" d="M66 66v5m6-12v12m6-5v5"/>
+        <circle cx="55" cy="73" r="3" fill="#afb6bf"/><circle cx="89" cy="73" r="3" fill="#afb6bf"/>
+      </svg>
+    </a>
   </div></section>
 
   <footer>
+    <button id="introReplay" type="button" hidden>Replay intro</button>
     <p>Made with <span class="heart">✦</span> for <span id="footNames">Han &amp; Leia</span></p>
-    <p style="margin-top:8px; opacity:.7;">In a galaxy far, far away…</p>
+    <p style="margin-top:8px;">In a galaxy far, far away…</p>
   </footer>
 
-  <!-- corner music mini-player (official YouTube) -->
-  <aside id="miniPlayer" class="mini-player" aria-label="Music player">
-    <div class="mini-media"><div id="miniYt"></div></div>
-    <div class="mini-bar">
-      <span class="mini-title" title="Here Comes The Sun — The Beatles">♪ Here Comes The Sun</span>
-      <button id="miniToggle" class="mini-btn" type="button" aria-label="Play song" title="Play">▶</button>
-      <button id="miniMute" class="mini-btn" type="button" aria-label="Mute song" title="Mute">🔊</button>
-      <button id="miniClose" class="mini-btn" type="button" aria-label="Close music player" title="Close">✕</button>
-    </div>
-    <span id="miniStatus" class="mini-status" aria-live="polite">Starting music</span>
-  </aside>
-
-  <div id="lightbox"><img src="" alt="" id="lightboxImg" /></div>
+  <dialog id="lightbox" aria-label="Enlarged photo">
+    <button type="button" aria-label="Close photo">×</button>
+    <img alt="" id="lightboxImg" />
+  </dialog>
 
 <script src="photos.js"></script>
 <script>
@@ -603,13 +705,13 @@ const CONFIG = {
   // --- the basics ---
   partner1: "Jennifer",
   partner2: "Josh",
-  date: "2027-03-12T16:30:00",            // YYYY-MM-DDTHH:MM:SS (local time) — drives countdown
+  date: "2027-03-12T17:00:00",            // YYYY-MM-DDTHH:MM:SS (local time) — drives countdown
   tagline: "Two become one, in a galaxy far, far away.",
   venue: "Jersey City, New Jersey",
 
   // --- RSVP backend: paste your Google Apps Script Web App URL here (see SETUP-GUIDE.md) ---
   rsvpEndpoint: "PASTE_YOUR_APPS_SCRIPT_URL_HERE",
-  rsvpNote: "Kindly respond by February 12, 2027. We can't wait to celebrate with you.",
+  rsvpNote: "Kindly respond by February 10, 2027. We can't wait to celebrate with you.",
   // events guests can check off when they RSVP:
   rsvpEventOptions: ["Ceremony", "Reception"],
   // meal choices (leave array empty [] to hide the meal question):
@@ -666,12 +768,12 @@ const CONFIG = {
 
   // --- WEDDING PARTY (two groups) ---
   bridesmaids: [
-    { name: "Grace", role: "Maid of Honor", note: "", img: "photos/party/grace-avatar.jpg" },
+    { name: "Grace", role: "Maid of Honor", note: "", img: "photos/party/IMG_0371.png" },
     { name: "Esther", role: "Bridesmaid", note: "", img: "photos/party/esther-avatar.jpg" },
-    { name: "Paige", role: "Bridesmaid", note: "", img: "photos/party/paige-avatar.jpg" },
-    { name: "Meghan", role: "Bridesmaid", note: "", img: "photos/party/meghan-avatar.jpg" },
-    { name: "Tima", role: "Bridesmaid", note: "", img: "photos/party/tima-avatar.jpg" },
-    { name: "Yasmin", role: "Bridesmaid", note: "", img: "photos/party/yasmin-avatar.jpg" },
+    { name: "Paige", role: "Bridesmaid", note: "", img: "photos/party/IMG_0369.jpeg" },
+    { name: "Meghan", role: "Bridesmaid", note: "", img: "photos/party/IMG_0368.jpeg" },
+    { name: "Tima", role: "Bridesmaid", note: "", img: "photos/party/IMG_0370.jpeg" },
+    { name: "Yasmin", role: "Bridesmaid", note: "", img: "photos/party/IMG_0367.jpeg" },
   ],
   groomcrew: [
     { name: "Ahmad", role: "Best Man", note: "", img: "photos/party/ahmad-avatar.jpg" },
@@ -687,8 +789,8 @@ const CONFIG = {
     { q: "What should I wear?", a: "Formal attire, please — this is your moment to shine! Think floor-length gowns, sharp suits, and your most show-stopping looks. Dress to dazzle and bring your red-carpet energy… may the gown be with you. ✨" },
     { q: "Can I bring a plus-one?", a: "As much as we'd love to fill the whole cantina, space is limited! Plus-ones are included on your invitation — so if yours names a guest or says '+1', absolutely bring your favorite co-pilot. If not, we can't wait to celebrate with you solo. 💫" },
     { q: "Are kids welcome?", a: "We love your younglings, but this will be an adults-only celebration (with a few exceptions noted on your invite)." },
-    { q: "Is there parking?", a: "Yes — complimentary parking and valet are available at the venue." },
-    { q: "What time should I arrive?", a: "TBD" },
+    { q: "Is there parking?", a: "Yes — complimentary valet and parking are available at the venue." },
+    { q: "What time does the ceremony start?", a: "The ceremony begins promptly at 5:00 PM." },
   ],
 };
 /* ================================================================= */
@@ -743,9 +845,25 @@ function buildStripInto(trackId, photos){
   }
   let list = photos.slice();
   while (list.length < 8) list = list.concat(photos);     // ensure one copy is wide enough to fill any screen
-  const items = list.map(src => `<figure class="strip-item"><img src="${esc(src)}" alt="" loading="lazy"></figure>`).join('');
+  const loading = trackId === 'stripTrack' ? 'eager' : 'lazy';
+  const items = list.map(src => `<figure class="strip-item"><img src="${esc(src)}" alt="" loading="${loading}"></figure>`).join('');
   track.innerHTML = items + items;
   track.style.animationDuration = (list.length * 10) + 's';   // keep scroll speed consistent regardless of photo count
+  // Each half of either loop must fill the viewport, including ultrawide screens.
+  const observer = new ResizeObserver(() => {
+    const half = track.getBoundingClientRect().width / 2;
+    if (!half || half >= track.parentElement.clientWidth) return;
+    const sets = track.childElementCount / (2 * list.length);
+    const needed = Math.ceil(track.parentElement.clientWidth * sets / half);
+    track.insertAdjacentHTML('beforeend', items.repeat(2 * (needed - sets)));
+    track.style.animationDuration = (needed * list.length * 10) + 's';
+  });
+  // Only the home strip needs intrinsic dimensions. Keep Story images lazy.
+  const images = trackId === 'stripTrack' ? Array.from(track.querySelectorAll('img')) : [];
+  Promise.allSettled(images.map(img => img.decode())).then(() => {
+    observer.observe(track);
+    observer.observe(track.parentElement);
+  });
 }
 buildStripInto('stripTrack', (window.PHOTOS && window.PHOTOS.strip && window.PHOTOS.strip.length) ? window.PHOTOS.strip
              : (CONFIG.homeStrip && CONFIG.homeStrip.length ? CONFIG.homeStrip : null));
@@ -777,6 +895,7 @@ function renderGallery(){
   const wrapW = gg.clientWidth || 1000;
   const gap = 3;
   const maxCols = innerWidth <= 560 ? 1 : innerWidth <= 900 ? 2 : 3;
+  let photoNumber = 0;
   liveGroups.forEach((g, gi) => {
     const block = document.createElement('div'); block.className = 'gallery';
     const n = Math.min(maxCols, g.photos.length);
@@ -797,7 +916,8 @@ function renderGallery(){
       const factor = c.content > 0 ? avail / c.content : 1;
       c.items.forEach(it => {
         const fh = Math.max(120, it.dh * factor);
-        const fig = document.createElement('figure'); fig.style.height = fh + 'px';
+        const fig = document.createElement('button'); fig.type = 'button'; fig.style.height = fh + 'px';
+        fig.setAttribute('aria-label', 'Enlarge photo ' + (++photoNumber));
         const img = document.createElement('img'); img.src = it.src; img.alt = ''; img.decoding = 'async';
         img.width = Math.round(colW); img.height = Math.round(fh);   // intrinsic size so iOS decodes/paints
         fig.appendChild(img); c.el.appendChild(fig);
@@ -817,17 +937,17 @@ addEventListener('resize', () => {
   clearTimeout(galRz); galRz = setTimeout(renderGallery, 150);
 });
 gg.addEventListener('click', e => {
-  const img = e.target.closest('figure')?.querySelector('img');
-  if (img && img.src){ $('#lightboxImg').src = img.src; $('#lightbox').classList.add('open'); }
+  const img = e.target.closest('button')?.querySelector('img');
+  if (img && img.src){ $('#lightboxImg').src = img.src; $('#lightbox').showModal(); }
 });
-$('#lightbox').addEventListener('click', () => $('#lightbox').classList.remove('open'));
+$('#lightbox').addEventListener('click', () => $('#lightbox').close());
 
 // wedding party — two groups
 function renderParty(id, people){
   const el = $('#'+id); if (!el) return;
   el.innerHTML = (people||[]).map(p => `
     <div class="person">
-      ${p.img ? `<img class="avatar" src="${esc(p.img)}" alt="${esc(p.name)}">` : `<div class="avatar"></div>`}
+      ${p.img ? `<img class="avatar" decoding="async" src="${esc(p.img)}" alt="${esc(p.name)}">` : `<div class="avatar"></div>`}
       <div class="pname">${esc(p.name)}</div>
       <div class="prole">${esc(p.role)}</div>
       <div class="pnote">${esc(p.note||'')}</div>
@@ -839,19 +959,69 @@ renderParty('groomcrewGrid', CONFIG.groomcrew);
 // faq
 $('#faqList').innerHTML = CONFIG.faq.map(f => `
   <div class="qa">
-    <button type="button"><span>${esc(f.q)}</span><span class="plus">+</span></button>
-    <div class="ans"><p>${esc(f.a)}</p></div>
+    <button type="button" aria-expanded="false"><span>${esc(f.q)}</span><span class="plus" aria-hidden="true">+</span></button>
+    <div class="ans" inert><p>${esc(f.a)}</p></div>
   </div>`).join('');
 $('#faqList').addEventListener('click', e => {
   const btn = e.target.closest('button'); if (!btn) return;
   const qa = btn.parentElement; const ans = qa.querySelector('.ans');
   const open = qa.classList.toggle('open');
+  btn.setAttribute('aria-expanded', String(open));
+  ans.inert = !open;
   ans.style.maxHeight = open ? ans.scrollHeight + 'px' : 0;
 });
 
 // ===== nav solid on scroll + scrollspy =====
 const nav = $('#nav');
-addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 60));
+const ribbon = $('.photo-strip');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--nav-height', nav.getBoundingClientRect().height + 'px');
+}).observe(nav);
+function updateHeader() {
+  nav.classList.toggle('solid', scrollY > 60);
+  ribbon.style.setProperty('--ribbon-scroll', Math.min(300, Math.max(0, scrollY)) + 'px');
+}
+updateHeader();
+addEventListener('scroll', updateHeader, { passive: true });
+
+// Give long trips through the gallery more time and a gradual start and stop.
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let navFrame = 0;
+function cancelNavScroll(){
+  if (navFrame) cancelAnimationFrame(navFrame);
+  navFrame = 0;
+}
+for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+  addEventListener(event, cancelNavScroll, { passive: true });
+}
+function scrollToSection(target){
+  cancelNavScroll();
+  const start = scrollY;
+  const root = document.documentElement;
+  const inset = parseFloat(getComputedStyle(root).scrollPaddingTop);
+  const end = Math.max(0, Math.min(root.scrollHeight - innerHeight,
+    start + target.getBoundingClientRect().top - inset));
+  const distance = end - start;
+  if (motionPreference.matches || Math.abs(distance) < 2) {
+    target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    return;
+  }
+  const duration = Math.min(3200, 300 + 18 * Math.sqrt(Math.abs(distance)));
+  const began = performance.now();
+  function advance(now){
+    // Recheck the actual target at landing if mobile browser bars changed height.
+    if (motionPreference.matches || now - began >= duration) {
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+      navFrame = 0;
+      return;
+    }
+    const t = Math.max(0, (now - began) / duration);
+    const progress = t * t * (3 - 2 * t);
+    window.scrollTo({ top: start + distance * progress, behavior: 'instant' });
+    navFrame = requestAnimationFrame(advance);
+  }
+  navFrame = requestAnimationFrame(advance);
+}
 
 // clicking a nav item (its text OR its helmet) scrolls to that section
 nav.addEventListener('click', e => {
@@ -861,8 +1031,8 @@ nav.addEventListener('click', e => {
     const target = document.querySelector(href);
     if (target) {
       e.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (window.__burst) window.__burst(90);
+      scrollToSection(target);
+      if (!motionPreference.matches && window.__burst) window.__burst(90);
     }
   }
 });
@@ -940,7 +1110,7 @@ nav.addEventListener('click', e => {
       <circle cx="16" cy="22" r="6.4" fill="none" stroke="#8a8f97" stroke-width="2.8"/>
       <circle cx="16" cy="22" r="6.4" fill="none" stroke="#eceef0" stroke-width=".9"/>`),
   ];
-  document.querySelectorAll('nav a').forEach((a, i) => {
+  document.querySelectorAll('nav a:not([href="#accommodations"])').forEach((a, i) => {
     if (HELMETS[i]) a.insertAdjacentHTML('beforeend', HELMETS[i]);
   });
 })();
@@ -951,144 +1121,7 @@ const io = new IntersectionObserver(entries => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-// ===== RSVP form is disabled for now (showing "Coming soon") =====
-
-// ===== corner music mini-player (sound-first autoplay with muted fallback) =====
-(function miniMusic(){
-  const wrap = document.getElementById('miniPlayer'); if (!wrap) return;
-  const VIDEO = 'KQetemT1sWc';
-  const VOLUME = 38;
-  const toggleBtn = document.getElementById('miniToggle');
-  const muteBtn = document.getElementById('miniMute');
-  const closeBtn = document.getElementById('miniClose');
-  const status = document.getElementById('miniStatus');
-  let player = null, ready = false, playing = false, muted = false, closed = false;
-  let interactionSeen = false, wantsSound = false, fallbackTimer = null;
-
-  function setStatus(message){ status.textContent = message; }
-  function setPlaying(state){
-    playing = Boolean(state);
-    toggleBtn.textContent = playing ? '❚❚' : '▶';
-    toggleBtn.title = playing ? 'Pause' : 'Play';
-    toggleBtn.setAttribute('aria-label', playing ? 'Pause song' : 'Play song');
-  }
-  function setMuted(state){
-    muted = Boolean(state);
-    muteBtn.textContent = muted ? '🔇' : '🔊';
-    muteBtn.title = muted ? 'Unmute' : 'Mute';
-    muteBtn.setAttribute('aria-label', muted ? 'Unmute song' : 'Mute song');
-  }
-  function clearFallbackTimer(){ clearTimeout(fallbackTimer); fallbackTimer = null; }
-  function fallbackToMuted(){
-    if (!ready || closed) return;
-    clearFallbackTimer();
-    player.mute();
-    setMuted(true);
-    player.playVideo();
-    setStatus('Playing muted — interact with the page for sound');
-  }
-  function enableSound(){
-    wantsSound = true;
-    clearFallbackTimer();
-    if (!ready || closed) return;
-    player.setVolume(VOLUME);
-    player.unMute();
-    setMuted(false);
-    player.playVideo();
-    setStatus('Playing Here Comes The Sun by The Beatles');
-  }
-  function attemptSoundAutoplay(){
-    player.setVolume(VOLUME);
-    player.unMute();
-    setMuted(false);
-    player.playVideo();
-    setStatus('Starting music with sound');
-    fallbackTimer = setTimeout(() => {
-      if (!interactionSeen && player.getPlayerState() !== YT.PlayerState.PLAYING) fallbackToMuted();
-    }, 1800);
-  }
-  function removeInteractionListeners(){
-    removeEventListener('pointerdown', onFirstInteraction, true);
-    removeEventListener('keydown', onFirstInteraction, true);
-  }
-  function markInteraction(){
-    if (interactionSeen) return;
-    interactionSeen = true;
-    clearFallbackTimer();
-    removeInteractionListeners();
-  }
-  function onFirstInteraction(event){
-    if (event.target instanceof Element && event.target.closest('#miniPlayer')) return;
-    markInteraction();
-    enableSound();
-  }
-
-  addEventListener('pointerdown', onFirstInteraction, { capture: true, passive: true });
-  addEventListener('keydown', onFirstInteraction, true);
-
-  function createPlayer(){
-    if (closed || player || !window.YT || !YT.Player) return;
-    player = new YT.Player('miniYt', {
-      videoId: VIDEO,
-      playerVars: { autoplay: 1, mute: 0, loop: 1, playlist: VIDEO, playsinline: 1, controls: 0, rel: 0, modestbranding: 1 },
-      events: {
-        onReady: () => {
-          ready = true;
-          if (wantsSound) enableSound(); else attemptSoundAutoplay();
-        },
-        onStateChange: e => {
-          if (e.data === YT.PlayerState.PLAYING) {
-            clearFallbackTimer();
-            setPlaying(true);
-            setMuted(player.isMuted());
-            setStatus(player.isMuted() ? 'Playing muted — interact with the page for sound' : 'Playing Here Comes The Sun by The Beatles');
-          } else if (e.data === YT.PlayerState.PAUSED) {
-            setPlaying(false);
-            setStatus('Song paused');
-          } else if (e.data === YT.PlayerState.ENDED) player.playVideo();
-        },
-        onAutoplayBlocked: () => fallbackToMuted(),
-        onError: () => { clearFallbackTimer(); setPlaying(false); setStatus('Music is temporarily unavailable'); }
-      }
-    });
-  }
-
-  const previousReady = window.onYouTubeIframeAPIReady;
-  window.onYouTubeIframeAPIReady = function(){
-    if (typeof previousReady === 'function') previousReady();
-    createPlayer();
-  };
-  if (window.YT && YT.Player) createPlayer();
-  else if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    tag.async = true;
-    tag.onerror = () => { setPlaying(false); setStatus('Music is temporarily unavailable'); };
-    document.head.appendChild(tag);
-  }
-
-  toggleBtn.addEventListener('click', () => {
-    if (!ready) return;
-    markInteraction();
-    if (playing) player.pauseVideo(); else player.playVideo();
-  });
-  muteBtn.addEventListener('click', () => {
-    if (!ready) return;
-    markInteraction();
-    if (player.isMuted()) enableSound();
-    else { player.mute(); setMuted(true); setStatus('Playing muted'); }
-  });
-  closeBtn.addEventListener('click', () => {
-    markInteraction();
-    closed = true;
-    clearFallbackTimer();
-    removeInteractionListeners();
-    try { player && player.destroy(); } catch(e){}
-    wrap.remove();
-  });
-})();
-
-
+// RSVP is handled by the WithJoy link in the RSVP section.
 
 // ===== PASSWORD GATE =====
 (function gate(){
@@ -1115,12 +1148,16 @@ sizeStars(); addEventListener('resize', sizeStars);
 addEventListener('mousemove', e => { mx = e.clientX/innerWidth-0.5; my = e.clientY/innerHeight-0.5; });
 (function drawStars(){
   sctx.clearRect(0,0,W,H);
+  const dpr = devicePixelRatio;
+  sctx.fillStyle = '#3c424c';
   for (const st of stars){
     st.tw += st.sp;
     const a = 0.35 + Math.sin(st.tw)*0.35 + 0.3;
-    const px = st.x + mx*st.z*40*devicePixelRatio, py = st.y + my*st.z*40*devicePixelRatio;
-    sctx.beginPath(); sctx.arc(px, py, st.z*1.4*devicePixelRatio, 0, 6.2832);
-    sctx.fillStyle = `rgba(60,66,76,${a*0.30})`; sctx.fill();
+    const px = st.x + mx*st.z*40*dpr, py = st.y + my*st.z*40*dpr;
+    sctx.beginPath(); sctx.arc(px, py, st.z*1.4*dpr, 0, 6.2832);
+    // Match the original color's 8-bit opacity without parsing a CSS string per star.
+    sctx.globalAlpha = Math.round(a * 0.30 * 255) / 255;
+    sctx.fill();
   }
   requestAnimationFrame(drawStars);
 })();
@@ -1301,10 +1338,14 @@ const S0 = 18;                                       // canonical shape radius b
 const SP = Math.ceil((2.8*S0 + 14) * devicePixelRatio);  // sprite px (extra margin for glow/shadow)
 const F  = SP / (S0 * devicePixelRatio);             // sprite px → world px scale factor
 function makeSprite(fn){
-  const cv = document.createElement('canvas'); cv.width = cv.height = SP;
+  const cv = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype.transferToImageBitmap
+    ? new OffscreenCanvas(SP, SP) : document.createElement('canvas');
+  if (cv.width !== SP || cv.height !== SP) cv.width = cv.height = SP;
   const x = cv.getContext('2d'); x.translate(SP/2, SP/2);
   x.shadowColor = 'rgba(0,0,0,0.28)'; x.shadowBlur = 4*devicePixelRatio; x.shadowOffsetY = 2*devicePixelRatio;
-  fn(x, S0*devicePixelRatio); return cv;
+  fn(x, S0*devicePixelRatio);
+  // Freeze the finished artwork so each frame can reuse the same image.
+  return cv.transferToImageBitmap ? cv.transferToImageBitmap() : cv;
 }
 const SPRITES = { grogu: makeSprite(drawGrogu), trooper: makeSprite(drawTrooper), vader: makeSprite(drawVader), mando: makeSprite(drawMando), boba: makeSprite(drawBoba) };
 const SABER_SPRITES = SABER_COLORS.map(col => makeSprite((x,s) => drawSaber(x, s, col)));
@@ -1323,26 +1364,53 @@ function burst(count=130){
     pieces.push({ x:cx, y:cy, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp-3.5*devicePixelRatio,
       size:F*r, sprite, rot:Math.random()*6.2832, vr:(Math.random()-0.5)*0.07, life:1 });
   }
-  if (!running){ running = true; runCon(); }
+  if (!running){
+    running = true;
+    lastConfettiFrame = performance.now();
+    requestAnimationFrame(runCon);
+  }
 }
 window.__burst = burst;
-function runCon(){
-  cctx.clearRect(0,0,cc.width,cc.height);
-  const g = 0.07*devicePixelRatio;
+let lastConfettiFrame = 0;
+function runCon(now){
+  // Advance by elapsed time, limiting jumps after a pause or a background tab.
+  const elapsed = Math.max(0, Math.min(now - lastConfettiFrame, 50));
+  lastConfettiFrame = now;
+  const speed = elapsed * 60 / 1000 * 1.55;
+  // Subdivide slower frames to keep the original flight path and draw only once.
+  const steps = Math.max(1, Math.ceil(speed / 1.15));
+  const dt = speed / steps;
+  const g = 0.07 * devicePixelRatio * dt;
+  const dragX = 0.985 ** dt, dragY = 0.99 ** dt;
+  const width = cc.width, height = cc.height;
+  cctx.clearRect(0,0,width,height);
+  let active = 0, opacity = 1;
   for (const p of pieces){
-    p.vy += g; p.vx *= 0.985; p.vy *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= 0.0034;
+    for (let i = 0; i < steps; i++) {
+      p.vx *= dragX;
+      p.vy = (p.vy + g) * dragY;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    p.rot += p.vr * speed; p.life -= 0.0034 * speed;
+    if (p.life <= 0 || p.y >= height + 60) continue;
+    pieces[active++] = p;
     const sz = p.size;
-    cctx.globalAlpha = p.life < 0 ? 0 : p.life;
-    cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.rot);
+    // Keep simulating pieces above the screen so they can fall back into view.
+    const radius = sz * Math.SQRT1_2;
+    if (p.x < -radius || p.x > width + radius || p.y < -radius || p.y > height + radius) continue;
+    const cos = Math.cos(p.rot), sin = Math.sin(p.rot);
+    // Pieces from the same burst fade together.
+    if (p.life !== opacity) cctx.globalAlpha = opacity = p.life;
+    cctx.setTransform(cos, sin, -sin, cos, p.x, p.y);
     cctx.drawImage(p.sprite, -sz/2, -sz/2, sz, sz);
-    cctx.restore();
   }
+  cctx.resetTransform();
   cctx.globalAlpha = 1;
-  pieces = pieces.filter(p => p.life>0 && p.y < cc.height+60);
+  pieces.length = active;
   if (pieces.length) requestAnimationFrame(runCon);
   else { cctx.clearRect(0,0,cc.width,cc.height); running = false; }
 }
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = motionPreference.matches;
 // the opening confetti is fired by the intro loader when it finishes (see intro section below)
 $('.cta')?.addEventListener('click', () => burst(130));
 
@@ -1352,18 +1420,100 @@ $('.cta')?.addEventListener('click', () => burst(130));
   if (!intro) return;
   const n = document.getElementById('introNames');
   if (n) n.textContent = `${CONFIG.partner1} & ${CONFIG.partner2}`;
-  document.body.classList.add('intro-active');
-  let done = false;
-  function reveal(){
-    if (done) return; done = true;
-    intro.classList.add('done');
-    document.body.classList.remove('intro-active');
-    setTimeout(() => intro.remove(), 900);
-    if (!reduced && window.__burst) setTimeout(() => window.__burst(120), 150);
+  const audio = document.getElementById('introAudio');
+  const sound = document.getElementById('introSound');
+  const replay = document.getElementById('introReplay');
+  const skip = document.getElementById('introSkip');
+  let timer, confettiTimer, run = 0;
+  function stop(){
+    run++;
+    clearTimeout(timer);
+    clearTimeout(confettiTimer);
+    sound.hidden = true;
+    audio.pause();
+    if (audio.readyState) audio.currentTime = 0;
   }
-  if (reduced){ reveal(); return; }                 // skip the cinematic for reduced-motion users
-  const t = setTimeout(reveal, 6700);               // total run time of the intro
-  document.getElementById('introSkip').addEventListener('click', () => { clearTimeout(t); reveal(); });
+  function reveal(){
+    if (intro.classList.contains('done')) return;
+    stop();
+    intro.classList.add('done');
+    intro.inert = true;
+    document.body.classList.remove('intro-active');
+    if (reduced) return;
+    if (!replay.hidden) replay.focus({preventScroll:true});
+    replay.hidden = false;
+    confettiTimer = setTimeout(() => window.__burst(120), 150);
+  }
+  function start(){
+    stop();
+    const current = run;
+    intro.inert = false;
+    intro.classList.remove('done');
+    document.body.classList.add('intro-active');
+    for (const animation of intro.getAnimations({subtree:true})) {
+      if (animation.animationName === 'introBlue' || animation.animationName === 'introLogo') {
+        animation.currentTime = 0;
+        animation.play();
+      }
+    }
+    if (!replay.hidden) skip.focus({preventScroll:true});
+    timer = setTimeout(reveal, 6700);
+    // No source is requested until a supplied recording is configured.
+    if (!audio.hasAttribute('src')) return;
+    audio.play().catch(error => {
+      if (run === current && error.name === 'NotAllowedError') sound.hidden = false;
+    });
+  }
+  if (reduced){ reveal(); return; }
+  skip.addEventListener('click', reveal);
+  sound.addEventListener('click', start);
+  replay.addEventListener('click', start);
+  window.addEventListener('pagehide', reveal);
+  start();
+})();
+</script>
+<!-- Guest music: standard YouTube player -->
+<style>
+#wedding-music { position: fixed; right: 12px; bottom: 12px; z-index: 1000; width: 200px; height: 200px; border: 0; }
+nav .music-jump, #music > :is(h2,p) { display: none; }
+@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) {
+  nav .music-jump { display: flex; }
+  .music-jump .trooper { font: 20px/1 Georgia, serif; color: var(--accent); }
+  #music { position: relative; z-index: 10; width: min(400px, 100% - 32px); margin: 0 auto;
+    padding: 16px; text-align: center; border-radius: 16px; background: var(--panel); border: 1px solid var(--border); }
+  #music > :is(h2,p) { display: block; }
+  #music h2 { font: 600 28px/1.2 'Cormorant Garamond', Georgia, serif; }
+  #music p { font-size: 14px; margin: 2px 0 12px; }
+  #wedding-music { display: block; position: static; width: 100%; height: auto; aspect-ratio: 16/9;
+    min-height: 200px; background: #111; }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 960px) {
+  #music { display: grid; width: min(620px, 100% - 24px); padding: 8px; column-gap: 10px;
+    grid-template-columns: 1fr min(55vw, 355px); grid-template-rows: 1fr 1fr; }
+  #music h2 { align-self: end; }
+  #wedding-music { grid-column: 2; grid-row: 1 / 3; }
+}
+@media (max-height: 400px) and (min-width: 560px) and (max-width: 720px) {
+  nav { padding: 3px 0; }
+  nav a { font-size: 11px; padding-inline: 2px; letter-spacing: 0; }
+  #music { padding-block: 3px; }
+}
+body.intro-active #wedding-music { display: none; }
+</style>
+<iframe id="wedding-music" title="Here Comes the Sun by The Beatles" width="200" height="200" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+<script>
+(() => {
+  const player = document.getElementById('wedding-music');
+  document.getElementById('music').append(player);
+  const sync = () => {
+    if (document.body.classList.contains('intro-active')) {
+      player.removeAttribute('src');
+    } else if (!player.hasAttribute('src')) {
+      player.src = 'https://www.youtube.com/embed/KQetemT1sWc?autoplay=1&playsinline=1';
+    }
+  };
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  sync();
 })();
 </script>
 </body>
